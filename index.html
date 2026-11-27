@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Currency Converter</title>
+    <title>Live Currency Converter</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -17,41 +17,48 @@
         .container {
             background: white;
             padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
             text-align: center;
-            width: 300px;
+            width: 320px;
         }
-        h2 { margin-bottom: 20px; color: #333; }
+        h2 { margin-top: 0; margin-bottom: 20px; color: #333; }
+        label { display: block; text-align: left; margin-bottom: 5px; font-weight: bold; color: #555; font-size: 14px;}
         input, select, button {
             width: 100%;
-            padding: 10px;
-            margin: 10px 0;
+            padding: 12px;
+            margin-bottom: 15px;
             border: 1px solid #ccc;
-            border-radius: 5px;
+            border-radius: 8px;
             box-sizing: border-box;
             font-size: 16px;
+            outline: none;
         }
+        input:focus, select:focus { border-color: #007bff; }
         button {
-            background-color: #28a745;
+            background-color: #007bff;
             color: white;
             border: none;
             cursor: pointer;
             font-weight: bold;
+            margin-top: 10px;
+            transition: background-color 0.3s;
         }
-        button:hover { background-color: #218838; }
+        button:hover { background-color: #0056b3; }
         .result {
-            margin-top: 20px;
-            font-size: 20px;
+            margin-top: 25px;
+            font-size: 22px;
             font-weight: bold;
-            color: #007bff;
+            color: #28a745;
+            min-height: 30px;
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h2>Currency Converter</h2>
+    <h2>Live Currency Converter</h2>
+    
     <label for="amount">Amount:</label>
     <input type="number" id="amount" placeholder="Enter amount" value="1">
     
@@ -61,6 +68,7 @@
         <option value="BDT">BDT - Bangladeshi Taka</option>
         <option value="EUR">EUR - Euro</option>
         <option value="INR">INR - Indian Rupee</option>
+        <option value="GBP">GBP - British Pound</option>
     </select>
 
     <label for="toCurrency">To:</label>
@@ -69,32 +77,62 @@
         <option value="USD">USD - US Dollar</option>
         <option value="EUR">EUR - Euro</option>
         <option value="INR">INR - Indian Rupee</option>
+        <option value="GBP">GBP - British Pound</option>
     </select>
 
-    <button onclick="convertCurrency()">Convert</button>
+    <button onclick="convertCurrency()">Convert Now</button>
 
     <div class="result" id="result"></div>
 </div>
 
 <script>
-    function convertCurrency() {
+    async function convertCurrency() {
         let amount = document.getElementById('amount').value;
         let from = document.getElementById('fromCurrency').value;
         let to = document.getElementById('toCurrency').value;
-        
-        // এখানে উদাহরণ হিসেবে কিছু ফিক্সড রেট দেওয়া হলো (বাস্তবে API ব্যবহার করতে হয়)
-        let rates = {
-            'USD': 1,
-            'BDT': 110, // 1 USD = 110 BDT
-            'EUR': 0.92, // 1 USD = 0.92 EUR
-            'INR': 83    // 1 USD = 83 INR
-        };
+        let resultDiv = document.getElementById('result');
 
-        // ডলারে কনভার্ট করে তারপর টার্গেট কারেন্সিতে নেওয়া
-        let inUSD = amount / rates[from];
-        let converted = inUSD * rates[to];
+        // চেক করা হচ্ছে ইনপুট ঠিক আছে কিনা
+        if (amount === "" || amount <= 0) {
+            resultDiv.style.color = "red";
+            resultDiv.innerText = "Please enter a valid amount.";
+            return;
+        }
 
-        document.getElementById('result').innerText = `${amount} ${from} = ${converted.toFixed(2)} ${to}`;
+        // একই কারেন্সি সিলেক্ট করলে
+        if (from === to) {
+            resultDiv.style.color = "#28a745";
+            resultDiv.innerText = `${amount} ${from} = ${amount} ${to}`;
+            return;
+        }
+
+        // লোডিং টেক্সট দেখানো হচ্ছে
+        resultDiv.style.color = "#007bff";
+        resultDiv.innerText = "Fetching live rates...";
+
+        try {
+            // ফ্রি API থেকে ডেটা আনা হচ্ছে
+            let response = await fetch(`https://open.er-api.com/v6/latest/${from}`);
+            if (!response.ok) throw new Error("Network error");
+            
+            let data = await response.json();
+            
+            // যদি নির্দিষ্ট কারেন্সির রেট পাওয়া যায়
+            if (data.rates && data.rates[to]) {
+                let rate = data.rates[to];
+                let convertedAmount = amount * rate;
+                
+                resultDiv.style.color = "#28a745"; // সবুজ রঙ
+                resultDiv.innerText = `${amount} ${from} = ${convertedAmount.toFixed(2)} ${to}`;
+            } else {
+                throw new Error("Rate not found");
+            }
+
+        } catch (error) {
+            resultDiv.style.color = "red"; // লাল রঙ
+            resultDiv.innerText = "Sorry, could not fetch live rates right now. Please try again later.";
+            console.error(error);
+        }
     }
 </script>
 
